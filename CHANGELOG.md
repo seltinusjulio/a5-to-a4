@@ -6,6 +6,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan pe
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-04
+
+### Ditambahkan
+- Add global error handler and storage safety (`d48d372` — 2026-12-04)
+
 ## [1.1.0] - 2026-11-28
 
 ### Ditambahkan
