@@ -29,7 +29,7 @@ import { exportBatchAsZip, ZipExportProgress } from './utils/zipExport';
 import { generateBookletPdf } from './utils/pdfGenerator';
 import { clearCropCache } from './utils/autoCrop';
 import { useToast } from './context/ToastContext';
-import { parsePdfError } from './utils/errorParser';
+import { parsePdfError, parseFileSaveError } from './utils/errorParser';
 
 const DEFAULT_OPTIONS: BookletOptions = {
   blankPlacement: 'end',
@@ -327,10 +327,15 @@ export default function App() {
       }
     } catch (err) {
       console.error('Error exporting ZIP:', err);
-      showError(
-        'Gagal Mengemas Arsip ZIP',
-        (err as Error).message || 'Terjadi kesalahan saat membuat berkas arsip ZIP.'
-      );
+      const diskErr = parseFileSaveError(err, 'Arsip ZIP Booklet');
+      if (diskErr) {
+        showError(diskErr.title, diskErr.message);
+      } else {
+        showError(
+          'Gagal Mengemas Arsip ZIP',
+          (err as Error).message || 'Terjadi kesalahan saat membuat berkas arsip ZIP.'
+        );
+      }
     } finally {
       setIsZipping(false);
       setZipProgress(null);

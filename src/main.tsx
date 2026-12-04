@@ -13,6 +13,7 @@ import App from './App.tsx';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { GlobalErrorHandler } from './components/GlobalErrorHandler';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(
@@ -22,6 +23,7 @@ createRoot(document.getElementById('root')!).render(
   >
     <ThemeProvider>
       <ToastProvider>
+        <GlobalErrorHandler />
         <App />
       </ToastProvider>
     </ThemeProvider>

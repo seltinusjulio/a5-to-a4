@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parsePdfError } from '../errorParser';
+import { parsePdfError, parseFileSaveError } from '../errorParser';
 
 describe('parsePdfError', () => {
   const filename = 'buku_panduan.pdf';
@@ -45,6 +45,29 @@ describe('parsePdfError', () => {
     expect(result.type).toBe('unsupported');
     expect(result.title).toBe('Memori Peramban Tidak Mencukupi');
     expect(result.isRecoverable).toBe(true);
+  });
+
+  it('identifies Windows and filesystem write errors cleanly', () => {
+    const locked = parsePdfError(
+      new Error('The process cannot access the file because it is being used by another process. (os error 32)'),
+      filename
+    );
+    expect(locked.type).toBe('filesystem');
+    expect(locked.title).toBe('Berkas Sedang Digunakan');
+
+    const diskFull = parsePdfError(new Error('ENOSPC: no space left on device (os error 112)'), filename);
+    expect(diskFull.type).toBe('filesystem');
+    expect(diskFull.title).toBe('Ruang Penyimpanan Penuh');
+
+    const denied = parsePdfError(new Error('Access is denied. (os error 5)'), filename);
+    expect(denied.type).toBe('filesystem');
+    expect(denied.title).toBe('Izin Penyimpanan Ditolak');
+
+    const missingPath = parseFileSaveError(new Error('ENOENT: no such file or directory'), filename);
+    expect(missingPath?.type).toBe('filesystem');
+    expect(missingPath?.title).toBe('Folder Tujuan Tidak Ditemukan');
+
+    expect(parseFileSaveError(new Error('Unrelated error'), filename)).toBeNull();
   });
 
   it('provides a general fallback error for unrecognized errors', () => {

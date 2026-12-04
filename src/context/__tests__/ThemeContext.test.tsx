@@ -143,6 +143,29 @@ describe('ThemeContext', () => {
 
     expect(screen.getByTestId('current-theme').textContent).toBe('dark');
   });
+
+  it('operates safely in memory when localStorage throws SecurityError', () => {
+    const getSpy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Storage disabled', 'SecurityError');
+    });
+    const setSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage disabled', 'SecurityError');
+    });
+
+    render(
+      <ThemeProvider>
+        <ThemeTester />
+      </ThemeProvider>
+    );
+
+    expect(screen.getByTestId('current-theme').textContent).toBe('light');
+    fireEvent.click(screen.getByText('Toggle Theme'));
+    expect(screen.getByTestId('current-theme').textContent).toBe('dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+    getSpy.mockRestore();
+    setSpy.mockRestore();
+  });
 });
 
 
