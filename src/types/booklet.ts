@@ -22,6 +22,7 @@ export interface BookletOptions {
   gutterMarginMm: number; // Margin punggung lipatan tengah (spine gutter)
   marginMm: number; // Alias untuk outerMarginMm
   showFoldLine: boolean;
+  showCoverStapleDots?: boolean; // 4 titik halus (2 pasang kaki staples) di punggung sampul luar (Lembar 1 Sisi Depan)
   scaleMode: 'fit' | 'actual';
   alignment: 'center' | 'spine' | 'outer';
   sourceDimensionPreset: SourceDimensionPreset;

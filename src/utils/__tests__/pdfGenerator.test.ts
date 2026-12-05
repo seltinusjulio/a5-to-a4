@@ -285,6 +285,45 @@ describe('pdfGenerator', () => {
     expect(consoleWarnSpy).toHaveBeenCalled();
     consoleWarnSpy.mockRestore();
   });
+
+  it('draws 4 subtle cover staple dots exclusively on Sheet 1 Front when showCoverStapleDots is enabled', async () => {
+    const { PDFPage } = await import('pdf-lib');
+    const { COVER_STAPLE_DOT_POSITIONS } = await import('../coverStapleDots');
+
+    const drawCircleSpy = vi.spyOn(PDFPage.prototype, 'drawCircle');
+    const eightPageBytes = await createValidMultiPagePdf(8);
+
+    // Enabled (and independent of showFoldLine: false)
+    const impositionOn = calculateImposition(8, {
+      ...defaultOptions,
+      showFoldLine: false,
+      showCoverStapleDots: true,
+    });
+    await generateBookletPdf(eightPageBytes, impositionOn, { mode: 'all' });
+
+    expect(drawCircleSpy).toHaveBeenCalledTimes(4);
+    COVER_STAPLE_DOT_POSITIONS.forEach((dot, idx) => {
+      const callArg = drawCircleSpy.mock.calls[idx]?.[0];
+      expect(callArg?.x).toBeCloseTo(A4_HALF_WIDTH_PT, 2);
+      expect(callArg?.y).toBeCloseTo(dot.yPtFromBottom, 2);
+    });
+
+    // Even-only mode (back sides only) must draw 0 cover dots
+    drawCircleSpy.mockClear();
+    await generateBookletPdf(eightPageBytes, impositionOn, { mode: 'even-only' });
+    expect(drawCircleSpy).not.toHaveBeenCalled();
+
+    // Disabled (default) must draw 0 cover dots
+    drawCircleSpy.mockClear();
+    const impositionOff = calculateImposition(8, {
+      ...defaultOptions,
+      showCoverStapleDots: false,
+    });
+    await generateBookletPdf(eightPageBytes, impositionOff, { mode: 'all' });
+    expect(drawCircleSpy).not.toHaveBeenCalled();
+
+    drawCircleSpy.mockRestore();
+  });
 });
 
 

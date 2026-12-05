@@ -2,6 +2,12 @@ import { PDFDocument, PDFEmbeddedPage, rgb } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
 import { ImpositionPageInfo, ImpositionResult, PageCropBox } from '../types/booklet';
 import { detectPageCropBox } from './autoCrop';
+import {
+  COVER_STAPLE_DOT_PDF_RGB,
+  COVER_STAPLE_DOT_POSITIONS,
+  COVER_STAPLE_DOT_RADIUS_PT,
+  shouldRenderCoverStapleDots,
+} from './coverStapleDots';
 
 // Standard A4 landscape dimensions in PostScript points (72 points = 1 inch)
 // 297 mm = 841.89 pt, 210 mm = 595.28 pt
@@ -334,6 +340,33 @@ export async function generateBookletPdf(
     });
   };
 
+  const drawCoverStapleDots = (
+    targetPage: ReturnType<typeof outDoc.addPage>,
+    sheetNumber: number,
+    side: 'front' | 'back'
+  ) => {
+    if (!shouldRenderCoverStapleDots(sheetNumber, side, imposition.options.showCoverStapleDots)) {
+      return;
+    }
+
+    const spineX = A4_HALF_WIDTH_PT;
+    const dotColor = rgb(
+      COVER_STAPLE_DOT_PDF_RGB.r,
+      COVER_STAPLE_DOT_PDF_RGB.g,
+      COVER_STAPLE_DOT_PDF_RGB.b
+    );
+
+    for (const dot of COVER_STAPLE_DOT_POSITIONS) {
+      targetPage.drawCircle({
+        x: spineX,
+        y: dot.yPtFromBottom,
+        size: COVER_STAPLE_DOT_RADIUS_PT,
+        color: dotColor,
+        borderWidth: 0,
+      });
+    }
+  };
+
   let sheetIdx = 0;
   const totalSheets = imposition.sheets.length;
   for (const sheet of imposition.sheets) {
@@ -355,6 +388,7 @@ export async function generateBookletPdf(
       await drawPageInSlot(frontPage, sheet.front.leftPage, false);
       await drawPageInSlot(frontPage, sheet.front.rightPage, true);
       drawFoldGuides(frontPage);
+      drawCoverStapleDots(frontPage, sheet.sheetNumber, 'front');
     }
 
     // 2. Sisi Belakang
@@ -363,6 +397,7 @@ export async function generateBookletPdf(
       await drawPageInSlot(backPage, sheet.back.leftPage, false);
       await drawPageInSlot(backPage, sheet.back.rightPage, true);
       drawFoldGuides(backPage);
+      drawCoverStapleDots(backPage, sheet.sheetNumber, 'back');
     }
   }
 

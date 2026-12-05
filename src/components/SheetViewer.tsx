@@ -23,6 +23,12 @@ import {
 } from '../types/booklet';
 import { renderPageThumbnail } from '../utils/pdfRenderer';
 import { detectPageCropBox } from '../utils/autoCrop';
+import {
+  A4_WIDTH_MM,
+  COVER_STAPLE_DOT_DIAMETER_MM,
+  COVER_STAPLE_DOT_POSITIONS,
+  shouldRenderCoverStapleDots,
+} from '../utils/coverStapleDots';
 import { Flipbook3DViewer } from './Flipbook3DViewer';
 import { Interactive3DBookletViewer } from './Interactive3DBookletViewer';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -430,6 +436,39 @@ export const SheetViewer: React.FC<SheetViewerProps> = ({
             {/* Bottom fold registration tick */}
             <div className="w-[2px] h-3 bg-neutral-950 dark:bg-white" />
           </div>
+
+          {/* Optional 4 Subtle Cover Staple & Fold Guide Dots (Sheet 1 Front Only) */}
+          {shouldRenderCoverStapleDots(
+            sideInfo.sheetNumber,
+            sideInfo.side,
+            imposition.options.showCoverStapleDots
+          ) && (
+            <div
+              aria-hidden="true"
+              data-testid="cover-staple-dots"
+              className="absolute inset-0 pointer-events-none z-40"
+            >
+              {COVER_STAPLE_DOT_POSITIONS.map((dot) => {
+                const dotSizePx = Math.max(
+                  3.5,
+                  (COVER_STAPLE_DOT_DIAMETER_MM / A4_WIDTH_MM) * scaledWidthPx * 1.4
+                );
+                return (
+                  <span
+                    key={dot.index}
+                    data-testid="cover-staple-dot"
+                    title={`Titik staples #${dot.index + 1} (${dot.yFromTopMm} mm)`}
+                    className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-600/90 dark:bg-neutral-300/90 ring-1 ring-white/75 dark:ring-black/60"
+                    style={{
+                      top: `${dot.yPercentFromTop}%`,
+                      width: `${dotSizePx}px`,
+                      height: `${dotSizePx}px`,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Sheet Bottom Meta Row */}

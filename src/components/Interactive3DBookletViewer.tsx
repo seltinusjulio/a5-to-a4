@@ -377,17 +377,20 @@ export const Interactive3DBookletViewer: React.FC<Interactive3DBookletViewerProp
       const frontGeo = createLeafFaceGeometry(1);
       const backGeo = createLeafFaceGeometry(-1);
 
+      const showCoverStapleDots = Boolean(imposition.options.showCoverStapleDots);
       const frontTex = createPagePlaceholderTexture(
         meta.frontPage,
         meta.frontIsCover,
         false,
-        maxAnisotropy
+        maxAnisotropy,
+        showCoverStapleDots && meta.frontIsCover
       );
       const backTex = createPagePlaceholderTexture(
         meta.backPage,
         false,
         meta.backIsBackCover,
-        maxAnisotropy
+        maxAnisotropy,
+        showCoverStapleDots && meta.backIsBackCover
       );
 
       const isOuterCoverLeaf = meta.leafIndex === 0 || meta.leafIndex === totalLeaves - 1;
@@ -747,6 +750,7 @@ export const Interactive3DBookletViewer: React.FC<Interactive3DBookletViewerProp
         const outerMarginMm = imposition.options.outerMarginMm ?? 3;
         const gutterMarginMm = imposition.options.gutterMarginMm ?? 2;
         const showFoldLine = Boolean(imposition.options.showFoldLine);
+        const showCoverStapleDots = Boolean(imposition.options.showCoverStapleDots);
 
         leafRuntimes.forEach((leaf) => {
           if (leaf.meta.frontPage === pageNumber) {
@@ -756,6 +760,7 @@ export const Interactive3DBookletViewer: React.FC<Interactive3DBookletViewerProp
               outerMarginMm,
               gutterMarginMm,
               showFoldLine,
+              showCoverStapleDots: showCoverStapleDots && leaf.meta.frontIsCover,
               maxAnisotropy,
             });
             const oldTex = leaf.frontMat.map;
@@ -770,6 +775,7 @@ export const Interactive3DBookletViewer: React.FC<Interactive3DBookletViewerProp
               outerMarginMm,
               gutterMarginMm,
               showFoldLine,
+              showCoverStapleDots: showCoverStapleDots && leaf.meta.backIsBackCover,
               maxAnisotropy,
             });
             const oldTex = leaf.backMat.map;
@@ -855,6 +861,7 @@ export const Interactive3DBookletViewer: React.FC<Interactive3DBookletViewerProp
     imposition.options.outerMarginMm,
     imposition.options.gutterMarginMm,
     imposition.options.showFoldLine,
+    imposition.options.showCoverStapleDots,
     leavesMeta,
     totalLeaves,
     sheetCount,
@@ -871,6 +878,7 @@ export const Interactive3DBookletViewer: React.FC<Interactive3DBookletViewerProp
     imposition.options.outerMarginMm,
     imposition.options.gutterMarginMm,
     imposition.options.showFoldLine,
+    imposition.options.showCoverStapleDots,
     imposition.options.autoCropWhiteMargins,
     imposition.options.cropPaddingMm,
     imposition.options.cropThreshold,

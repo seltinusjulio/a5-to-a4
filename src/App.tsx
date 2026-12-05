@@ -37,6 +37,7 @@ const DEFAULT_OPTIONS: BookletOptions = {
   gutterMarginMm: 2,
   marginMm: 3,
   showFoldLine: true,
+  showCoverStapleDots: false,
   scaleMode: 'fit',
   alignment: 'center',
   sourceDimensionPreset: 'auto',

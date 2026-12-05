@@ -11,6 +11,7 @@ import {
 import { ImpositionResult, PageCropBox } from '../types/booklet';
 import { renderPageThumbnail } from '../utils/pdfRenderer';
 import { detectPageCropBox } from '../utils/autoCrop';
+import { COVER_STAPLE_DOT_POSITIONS } from '../utils/coverStapleDots';
 
 interface Flipbook3DViewerProps {
   imposition: ImpositionResult;
@@ -279,6 +280,25 @@ export const Flipbook3DViewer: React.FC<Flipbook3DViewerProps> = ({
         {isBackCover && (
           <div className="absolute top-1.5 left-2 px-1.5 py-0.5 bg-neutral-900 text-white text-[9px] font-mono font-bold pointer-events-none">
             BELAKANG
+          </div>
+        )}
+
+        {/* Optional 4 Subtle Cover Staple Guide Dots along Outer Cover Spine Edge */}
+        {Boolean(imposition.options.showCoverStapleDots) && (isCover || isBackCover) && (
+          <div
+            aria-hidden="true"
+            data-testid="flipbook-cover-staple-dots"
+            className="absolute inset-0 pointer-events-none z-20"
+          >
+            {COVER_STAPLE_DOT_POSITIONS.map((dot) => (
+              <span
+                key={dot.index}
+                className={`absolute -translate-y-1/2 w-[3.5px] h-[3.5px] rounded-full bg-neutral-600/90 dark:bg-neutral-300/90 ring-1 ring-white/75 dark:ring-black/60 ${
+                  isLeftOnSpread ? 'right-0 translate-x-1/2' : 'left-0 -translate-x-1/2'
+                }`}
+                style={{ top: `${dot.yPercentFromTop}%` }}
+              />
+            ))}
           </div>
         )}
       </div>

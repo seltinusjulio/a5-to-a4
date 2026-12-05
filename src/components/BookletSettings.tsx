@@ -495,7 +495,7 @@ export const BookletSettings: React.FC<BookletSettingsProps> = ({
         </div>
 
         {/* 7. FOLD LINE GUIDE */}
-        <div className="p-5 text-xs">
+        <div className="p-5 text-xs space-y-4">
           <label className="flex items-start justify-between gap-3 cursor-pointer">
             <div>
               <div className="font-bold text-neutral-900 dark:text-neutral-100">
@@ -510,6 +510,34 @@ export const BookletSettings: React.FC<BookletSettingsProps> = ({
               checked={options.showFoldLine}
               onChange={() =>
                 onChangeOptions({ ...options, showFoldLine: !options.showFoldLine })
+              }
+              className="w-4 h-4 mt-0.5 accent-neutral-950 dark:accent-white cursor-pointer shrink-0"
+            />
+          </label>
+
+          <label className="flex items-start justify-between gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800 cursor-pointer">
+            <div>
+              <div className="font-bold text-neutral-900 dark:text-neutral-100">
+                Titik Panduan Lipat & Staples Sampul
+                {options.showCoverStapleDots && (
+                  <span className="ml-2 font-mono text-[11px] text-[#D9381E] dark:text-[#F04A2E]">
+                    · 4 Titik
+                  </span>
+                )}
+              </div>
+              <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5 leading-normal">
+                Cetak 4 titik halus (2 pasang ujung kaki staples) di punggung sampul luar (Lembar 1 Sisi Depan) untuk memudahkan pelipatan dan penjilidan stapler.
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              aria-label="Titik Panduan Lipat & Staples Sampul"
+              checked={Boolean(options.showCoverStapleDots)}
+              onChange={() =>
+                onChangeOptions({
+                  ...options,
+                  showCoverStapleDots: !options.showCoverStapleDots,
+                })
               }
               className="w-4 h-4 mt-0.5 accent-neutral-950 dark:accent-white cursor-pointer shrink-0"
             />

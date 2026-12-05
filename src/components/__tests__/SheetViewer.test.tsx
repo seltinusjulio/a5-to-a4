@@ -196,4 +196,29 @@ describe('SheetViewer', () => {
     expect(screen.getByText('Simulasi Buku Saku')).toBeTruthy();
     expect(screen.getByText('Sampul Depan (Buku Tertutup)')).toBeTruthy();
   });
+
+  it('renders 4 subtle cover staple dots exclusively on Sheet 1 Front when enabled', () => {
+    // Disabled by default
+    const offImposition = createImposition({ showCoverStapleDots: false });
+    const { unmount } = render(<SheetViewer imposition={offImposition} pdfDocument={null} />);
+    expect(screen.queryByTestId('cover-staple-dots')).toBeNull();
+    unmount();
+
+    // Enabled on Sheet 1
+    const onImposition = createImposition({ showCoverStapleDots: true, showFoldLine: false });
+    render(<SheetViewer imposition={onImposition} pdfDocument={null} />);
+
+    // Single sheet mode: Sheet 1 Front shows 4 dots
+    expect(screen.getByTestId('cover-staple-dots')).toBeTruthy();
+    expect(screen.getAllByTestId('cover-staple-dot')).toHaveLength(4);
+
+    // Side-by-side mode: Front has 4 dots, Back has 0 dots (total still 1 container / 4 dots)
+    fireEvent.click(screen.getByRole('button', { name: /Berdampingan/i }));
+    expect(screen.getAllByTestId('cover-staple-dots')).toHaveLength(1);
+    expect(screen.getAllByTestId('cover-staple-dot')).toHaveLength(4);
+
+    // Navigating to Sheet 2 hides cover staple dots on both front and back
+    fireEvent.click(screen.getByRole('button', { name: /Berikutnya/i }));
+    expect(screen.queryByTestId('cover-staple-dots')).toBeNull();
+  });
 });

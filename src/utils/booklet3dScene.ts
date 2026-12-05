@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { COVER_STAPLE_DOT_POSITIONS } from './coverStapleDots';
 
 export const PAGE_W = 1.485; // 148.5 mm (A5 width)
 export const PAGE_H = 2.1; // 210 mm (A5 height)
@@ -149,7 +150,8 @@ export function createPagePlaceholderTexture(
   pageNumber: number | null,
   isCover: boolean,
   isBackCover: boolean,
-  maxAnisotropy: number
+  maxAnisotropy: number,
+  showCoverStapleDots = false
 ): THREE.CanvasTexture {
   const w = 420;
   const h = 594;
@@ -220,6 +222,16 @@ export function createPagePlaceholderTexture(
         ctx.stroke();
       }
     }
+
+    if (showCoverStapleDots && (isCover || isBackCover)) {
+      const dotX = isBackCover ? w - 3 : 3;
+      ctx.fillStyle = 'rgba(110, 110, 118, 0.9)';
+      for (const dot of COVER_STAPLE_DOT_POSITIONS) {
+        ctx.beginPath();
+        ctx.arc(dotX, dot.yRatioFromTop * h, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -240,6 +252,7 @@ export function createPdfPageTextureFromImage(
     outerMarginMm: number;
     gutterMarginMm: number;
     showFoldLine: boolean;
+    showCoverStapleDots?: boolean;
     maxAnisotropy: number;
   }
 ): THREE.CanvasTexture {
@@ -307,6 +320,17 @@ export function createPdfPageTextureFromImage(
       ctx.lineTo(spineX, h);
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+
+    // Optional 4 subtle cover staple guide dots along outer cover spine edge
+    if (options.showCoverStapleDots) {
+      const dotX = options.isLeftOnSpread ? w - 3 : 3;
+      ctx.fillStyle = 'rgba(110, 110, 118, 0.9)';
+      for (const dot of COVER_STAPLE_DOT_POSITIONS) {
+        ctx.beginPath();
+        ctx.arc(dotX, dot.yRatioFromTop * h, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 
