@@ -6,6 +6,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan pe
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-05
+
+### Ditambahkan
+- Add cover staple and fold guide dots (`7d504a1` — 2026-12-05)
+
 ## [1.2.0] - 2026-12-04
 
 ### Ditambahkan
