@@ -16,6 +16,10 @@ import { COVER_STAPLE_DOT_POSITIONS } from '../utils/coverStapleDots';
 interface Flipbook3DViewerProps {
   imposition: ImpositionResult;
   pdfDocument: pdfjsLib.PDFDocumentProxy | null;
+  controlledFlippedCount?: number;
+  onFlippedCountChange?: (next: number) => void;
+  immersive?: boolean;
+  tiltAngle?: number;
 }
 
 interface BookLeaf {
@@ -34,6 +38,10 @@ interface BookLeaf {
 export const Flipbook3DViewer: React.FC<Flipbook3DViewerProps> = ({
   imposition,
   pdfDocument,
+  controlledFlippedCount,
+  onFlippedCountChange,
+  immersive = false,
+  tiltAngle: controlledTiltAngle,
 }) => {
   const paddedCount = imposition.metadata.paddedPageCount;
   const originalCount = imposition.metadata.originalPageCount;
@@ -43,10 +51,29 @@ export const Flipbook3DViewer: React.FC<Flipbook3DViewerProps> = ({
   // 0 = closed on front cover
   // 1..totalLeaves-1 = open spread showing pages (2*flippedCount) & (2*flippedCount + 1)
   // totalLeaves = closed on back cover
-  const [flippedCount, setFlippedCount] = useState<number>(0);
-  const [tiltAngle, setTiltAngle] = useState<number>(14); // subtle 3D isometric viewing pitch (0..28 deg)
+  const [internalFlippedCount, setInternalFlippedCount] = useState<number>(0);
+  const [internalTiltAngle, setInternalTiltAngle] = useState<number>(14); // subtle 3D isometric viewing pitch (0..28 deg)
   const [thumbnails, setThumbnails] = useState<Record<number, string>>({});
   const [cropBoxes, setCropBoxes] = useState<Record<number, PageCropBox>>({});
+
+  const isControlled = controlledFlippedCount !== undefined;
+  const flippedCount = isControlled
+    ? Math.max(0, Math.min(totalLeaves, controlledFlippedCount))
+    : internalFlippedCount;
+  const tiltAngle = controlledTiltAngle !== undefined ? controlledTiltAngle : internalTiltAngle;
+
+  const setFlippedCount = useCallback(
+    (nextOrUpdater: number | ((prev: number) => number)) => {
+      const resolved =
+        typeof nextOrUpdater === 'function' ? nextOrUpdater(flippedCount) : nextOrUpdater;
+      const clamped = Math.max(0, Math.min(totalLeaves, resolved));
+      if (!isControlled) {
+        setInternalFlippedCount(clamped);
+      }
+      onFlippedCountChange?.(clamped);
+    },
+    [flippedCount, isControlled, onFlippedCountChange, totalLeaves]
+  );
 
   // Build ordered booklet leaves using the exact imposition virtual sequence
   const leaves: BookLeaf[] = React.useMemo(() => {
@@ -88,10 +115,13 @@ export const Flipbook3DViewer: React.FC<Flipbook3DViewerProps> = ({
 
   // Reset when document changes
   useEffect(() => {
-    setFlippedCount(0);
+    if (!isControlled) {
+      setInternalFlippedCount(0);
+    }
     setThumbnails({});
     setCropBoxes({});
   }, [
+    isControlled,
     imposition.metadata.filename,
     paddedCount,
     imposition.options.autoCropWhiteMargins,
@@ -138,7 +168,7 @@ export const Flipbook3DViewer: React.FC<Flipbook3DViewerProps> = ({
         }
       }
 
-      const url = await renderPageThumbnail(pdfDocument, pNum, 520, cropBox);
+      const url = await renderPageThumbnail(pdfDocument, pNum, immersive ? 920 : 520, cropBox);
       if (!cancelled && url) {
         setThumbnails((prev) => ({ ...prev, [pNum]: url }));
       }
@@ -154,6 +184,7 @@ export const Flipbook3DViewer: React.FC<Flipbook3DViewerProps> = ({
     leaves,
     thumbnails,
     cropBoxes,
+    immersive,
     imposition.metadata.filename,
     imposition.options.autoCropWhiteMargins,
     imposition.options.cropPaddingMm,
@@ -162,11 +193,11 @@ export const Flipbook3DViewer: React.FC<Flipbook3DViewerProps> = ({
 
   const handleNext = useCallback(() => {
     setFlippedCount((prev) => Math.min(totalLeaves, prev + 1));
-  }, [totalLeaves]);
+  }, [setFlippedCount, totalLeaves]);
 
   const handlePrev = useCallback(() => {
     setFlippedCount((prev) => Math.max(0, prev - 1));
-  }, []);
+  }, [setFlippedCount]);
 
   const handleCloseFront = () => setFlippedCount(0);
   const handleCloseBack = () => setFlippedCount(totalLeaves);
@@ -307,78 +338,94 @@ export const Flipbook3DViewer: React.FC<Flipbook3DViewerProps> = ({
 
   return (
     <div
-      className="bg-[#ECECE8] dark:bg-[#0D0D0D] prepress-grid outline-none"
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
+      className={
+        immersive
+          ? 'w-full h-full flex flex-col items-center justify-center outline-none'
+          : 'bg-[#ECECE8] dark:bg-[#0D0D0D] prepress-grid outline-none'
+      }
+      tabIndex={immersive ? -1 : 0}
+      onKeyDown={immersive ? undefined : handleKeyDown}
       data-testid="flipbook-3d-viewer"
     >
-      {/* Top Status & Quick Action Bar */}
-      <div className="px-4 sm:px-5 py-2.5 bg-white dark:bg-[#161616] border-b border-neutral-300 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-neutral-950 dark:bg-neutral-100 text-white dark:text-neutral-950">
-            CSS 3D
-          </span>
-          <span className="font-bold text-neutral-950 dark:text-white" data-testid="flipbook-status">
-            {statusLabel}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 border border-neutral-300 dark:border-neutral-700 px-2 py-1 bg-[#FAFAF8] dark:bg-[#121212]">
-            <SlidersHorizontal className="w-3 h-3 text-neutral-500" />
-            <label htmlFor="flipbook-tilt" className="text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
-              Sudut
-            </label>
-            <input
-              id="flipbook-tilt"
-              type="range"
-              min={0}
-              max={28}
-              step={2}
-              value={tiltAngle}
-              onChange={(e) => setTiltAngle(Number(e.target.value))}
-              className="w-16 accent-[#D9381E] cursor-pointer"
-            />
-            <span className="font-mono text-[10px] tabular-nums text-neutral-700 dark:text-neutral-300 w-7 text-right">
-              {tiltAngle}°
+      {/* Top Status & Quick Action Bar (hidden in immersive mode where Theater provides thin unified bars) */}
+      {!immersive && (
+        <div className="px-4 sm:px-5 py-2.5 bg-white dark:bg-[#161616] border-b border-neutral-300 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-neutral-950 dark:bg-neutral-100 text-white dark:text-neutral-950">
+              CSS 3D
+            </span>
+            <span className="font-bold text-neutral-950 dark:text-white" data-testid="flipbook-status">
+              {statusLabel}
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={flippedCount === 0 ? handleOpenCover : handleCloseFront}
-            className="h-7 px-2.5 border border-neutral-900 dark:border-neutral-600 bg-white dark:bg-[#1E1E1E] hover:bg-neutral-950 hover:text-white dark:hover:bg-neutral-100 dark:hover:text-neutral-950 text-neutral-900 dark:text-neutral-100 text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            {flippedCount === 0 ? (
-              <>
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Buka Sampul</span>
-              </>
-            ) : (
-              <>
-                <BookMarked className="w-3.5 h-3.5" />
-                <span>Tutup Depan</span>
-              </>
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 border border-neutral-300 dark:border-neutral-700 px-2 py-1 bg-[#FAFAF8] dark:bg-[#121212]">
+              <SlidersHorizontal className="w-3 h-3 text-neutral-500" />
+              <label htmlFor="flipbook-tilt" className="text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
+                Sudut
+              </label>
+              <input
+                id="flipbook-tilt"
+                type="range"
+                min={0}
+                max={28}
+                step={2}
+                value={tiltAngle}
+                onChange={(e) => setInternalTiltAngle(Number(e.target.value))}
+                className="w-16 accent-[#D9381E] cursor-pointer"
+              />
+              <span className="font-mono text-[10px] tabular-nums text-neutral-700 dark:text-neutral-300 w-7 text-right">
+                {tiltAngle}°
+              </span>
+            </div>
 
-          {flippedCount !== totalLeaves && (
             <button
               type="button"
-              onClick={handleCloseBack}
-              className="h-7 px-2.5 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1E1E1E] hover:border-neutral-900 dark:hover:border-neutral-400 text-neutral-700 dark:text-neutral-300 text-[11px] font-semibold transition-colors cursor-pointer"
+              onClick={flippedCount === 0 ? handleOpenCover : handleCloseFront}
+              className="h-7 px-2.5 border border-neutral-900 dark:border-neutral-600 bg-white dark:bg-[#1E1E1E] hover:bg-neutral-950 hover:text-white dark:hover:bg-neutral-100 dark:hover:text-neutral-950 text-neutral-900 dark:text-neutral-100 text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              Sampul Belakang
+              {flippedCount === 0 ? (
+                <>
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>Buka Sampul</span>
+                </>
+              ) : (
+                <>
+                  <BookMarked className="w-3.5 h-3.5" />
+                  <span>Tutup Depan</span>
+                </>
+              )}
             </button>
-          )}
+
+            {flippedCount !== totalLeaves && (
+              <button
+                type="button"
+                onClick={handleCloseBack}
+                className="h-7 px-2.5 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1E1E1E] hover:border-neutral-900 dark:hover:border-neutral-400 text-neutral-700 dark:text-neutral-300 text-[11px] font-semibold transition-colors cursor-pointer"
+              >
+                Sampul Belakang
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* 3D Perspective Stage */}
-      <div className="px-4 py-10 sm:py-14 flex flex-col items-center justify-center overflow-hidden min-h-[420px] sm:min-h-[480px]">
+      <div
+        className={
+          immersive
+            ? 'w-full h-full px-4 sm:px-8 py-4 flex flex-col items-center justify-center overflow-hidden'
+            : 'px-4 py-10 sm:py-14 flex flex-col items-center justify-center overflow-hidden min-h-[420px] sm:min-h-[480px]'
+        }
+      >
         <div
-          className="relative w-full max-w-[540px] aspect-[297/210]"
-          style={{ perspective: '1600px' }}
+          className={
+            immersive
+              ? 'relative aspect-[297/210] w-[min(92vw,calc((100vh-148px)*297/210))] max-w-[1160px]'
+              : 'relative w-full max-w-[540px] aspect-[297/210]'
+          }
+          style={{ perspective: immersive ? '2200px' : '1600px' }}
         >
           {/* Animated Book Assembly */}
           <div
@@ -476,49 +523,53 @@ export const Flipbook3DViewer: React.FC<Flipbook3DViewerProps> = ({
           </div>
         </div>
 
-        <p className="mt-6 text-[11px] font-mono text-neutral-500 dark:text-neutral-400 text-center">
-          Klik langsung halaman kiri/kanan atau gunakan tombol panah keyboard (← / →) untuk membalik.
-        </p>
+        {!immersive && (
+          <p className="mt-6 text-[11px] font-mono text-neutral-500 dark:text-neutral-400 text-center">
+            Klik langsung halaman kiri/kanan atau gunakan tombol panah keyboard (← / →) untuk membalik.
+          </p>
+        )}
       </div>
 
       {/* Bottom Navigation Bar */}
-      <div className="px-4 sm:px-5 py-3 border-t border-neutral-300 dark:border-neutral-800 bg-[#FAFAF8] dark:bg-[#121212] flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={handlePrev}
-          disabled={flippedCount === 0}
-          className="h-8 px-3 text-xs font-semibold border border-neutral-900 dark:border-neutral-600 bg-white dark:bg-[#161616] hover:bg-neutral-950 hover:text-white dark:hover:bg-neutral-100 dark:hover:text-neutral-950 text-neutral-900 dark:text-neutral-100 disabled:opacity-35 disabled:pointer-events-none flex items-center gap-1.5 transition-colors cursor-pointer"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          <span>Halaman Sebelumnya</span>
-        </button>
+      {!immersive && (
+        <div className="px-4 sm:px-5 py-3 border-t border-neutral-300 dark:border-neutral-800 bg-[#FAFAF8] dark:bg-[#121212] flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={handlePrev}
+            disabled={flippedCount === 0}
+            className="h-8 px-3 text-xs font-semibold border border-neutral-900 dark:border-neutral-600 bg-white dark:bg-[#161616] hover:bg-neutral-950 hover:text-white dark:hover:bg-neutral-100 dark:hover:text-neutral-950 text-neutral-900 dark:text-neutral-100 disabled:opacity-35 disabled:pointer-events-none flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>Halaman Sebelumnya</span>
+          </button>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-mono font-semibold tabular-nums text-neutral-800 dark:text-neutral-200">
-            Lembar {flippedCount} / {totalLeaves}
-          </span>
-          {flippedCount > 0 && (
-            <button
-              type="button"
-              onClick={handleCloseFront}
-              title="Ulang ke sampul depan"
-              className="h-7 w-7 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1E1E1E] hover:border-neutral-900 dark:hover:border-neutral-400 flex items-center justify-center text-neutral-700 dark:text-neutral-300 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-mono font-semibold tabular-nums text-neutral-800 dark:text-neutral-200">
+              Lembar {flippedCount} / {totalLeaves}
+            </span>
+            {flippedCount > 0 && (
+              <button
+                type="button"
+                onClick={handleCloseFront}
+                title="Ulang ke sampul depan"
+                className="h-7 w-7 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1E1E1E] hover:border-neutral-900 dark:hover:border-neutral-400 flex items-center justify-center text-neutral-700 dark:text-neutral-300 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleNext}
+            disabled={flippedCount >= totalLeaves}
+            className="h-8 px-3 text-xs font-semibold border border-neutral-900 dark:border-neutral-600 bg-white dark:bg-[#161616] hover:bg-neutral-950 hover:text-white dark:hover:bg-neutral-100 dark:hover:text-neutral-950 text-neutral-900 dark:text-neutral-100 disabled:opacity-35 disabled:pointer-events-none flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <span>Balik Halaman</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={handleNext}
-          disabled={flippedCount >= totalLeaves}
-          className="h-8 px-3 text-xs font-semibold border border-neutral-900 dark:border-neutral-600 bg-white dark:bg-[#161616] hover:bg-neutral-950 hover:text-white dark:hover:bg-neutral-100 dark:hover:text-neutral-950 text-neutral-900 dark:text-neutral-100 disabled:opacity-35 disabled:pointer-events-none flex items-center gap-1.5 transition-colors cursor-pointer"
-        >
-          <span>Balik Halaman</span>
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
+      )}
     </div>
   );
 };

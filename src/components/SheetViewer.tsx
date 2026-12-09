@@ -13,6 +13,7 @@ import {
   Ruler,
   Crosshair,
   Box,
+  Maximize2,
 } from 'lucide-react';
 import {
   ImpositionPageInfo,
@@ -36,6 +37,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 interface SheetViewerProps {
   imposition: ImpositionResult;
   pdfDocument: pdfjsLib.PDFDocumentProxy | null;
+  onOpenFullscreenPreview?: (initialMode?: 'spread' | 'flipbook') => void;
 }
 
 const MIN_ZOOM = 50;
@@ -45,6 +47,7 @@ const ZOOM_STEP = 25;
 export const SheetViewer: React.FC<SheetViewerProps> = ({
   imposition,
   pdfDocument,
+  onOpenFullscreenPreview,
 }) => {
   const [viewMode, setViewMode] = useState<'sheet' | 'side-by-side' | 'reader' | '3d'>('sheet');
   const [preview3DMode, setPreview3DMode] = useState<'flipbook' | 'studio'>('flipbook');
@@ -540,56 +543,73 @@ export const SheetViewer: React.FC<SheetViewerProps> = ({
           </p>
         </div>
 
-        {/* View Mode Segmented Switcher (4 Boxy Tabs) */}
-        <div className="flex flex-wrap border border-neutral-900 dark:border-neutral-600 self-start sm:self-auto text-xs font-semibold shrink-0">
-          <button
-            type="button"
-            onClick={() => setViewMode('sheet')}
-            className={`px-3 py-1.5 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              viewMode === 'sheet'
-                ? 'bg-neutral-950 dark:bg-neutral-100 text-white dark:text-neutral-950'
-                : 'bg-white dark:bg-[#1E1E1E] text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Lembar A4</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('side-by-side')}
-            className={`px-3 py-1.5 border-l border-neutral-900 dark:border-neutral-600 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              viewMode === 'side-by-side'
-                ? 'bg-neutral-950 dark:bg-neutral-100 text-white dark:text-neutral-950'
-                : 'bg-white dark:bg-[#1E1E1E] text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
-            }`}
-          >
-            <Columns2 className="w-3.5 h-3.5" />
-            <span>Berdampingan</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('reader')}
-            className={`px-3 py-1.5 border-l border-neutral-900 dark:border-neutral-600 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              viewMode === 'reader'
-                ? 'bg-neutral-950 dark:bg-neutral-100 text-white dark:text-neutral-950'
-                : 'bg-white dark:bg-[#1E1E1E] text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>Mode Baca</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('3d')}
-            className={`px-3 py-1.5 border-l border-neutral-900 dark:border-neutral-600 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              viewMode === '3d'
-                ? 'bg-[#D9381E] dark:bg-[#F04A2E] text-white'
-                : 'bg-white dark:bg-[#1E1E1E] text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
-            }`}
-          >
-            <Box className="w-3.5 h-3.5" />
-            <span>Pratinjau 3D</span>
-          </button>
+        {/* View Mode Segmented Switcher + Fullscreen Preview Trigger */}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+          <div className="flex flex-wrap border border-neutral-900 dark:border-neutral-600 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setViewMode('sheet')}
+              className={`px-3 py-1.5 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                viewMode === 'sheet'
+                  ? 'bg-neutral-950 dark:bg-neutral-100 text-white dark:text-neutral-950'
+                  : 'bg-white dark:bg-[#1E1E1E] text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Lembar A4</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('side-by-side')}
+              className={`px-3 py-1.5 border-l border-neutral-900 dark:border-neutral-600 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                viewMode === 'side-by-side'
+                  ? 'bg-neutral-950 dark:bg-neutral-100 text-white dark:text-neutral-950'
+                  : 'bg-white dark:bg-[#1E1E1E] text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+              }`}
+            >
+              <Columns2 className="w-3.5 h-3.5" />
+              <span>Berdampingan</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('reader')}
+              className={`px-3 py-1.5 border-l border-neutral-900 dark:border-neutral-600 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                viewMode === 'reader'
+                  ? 'bg-neutral-950 dark:bg-neutral-100 text-white dark:text-neutral-950'
+                  : 'bg-white dark:bg-[#1E1E1E] text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Mode Baca</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('3d')}
+              className={`px-3 py-1.5 border-l border-neutral-900 dark:border-neutral-600 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                viewMode === '3d'
+                  ? 'bg-[#D9381E] dark:bg-[#F04A2E] text-white'
+                  : 'bg-white dark:bg-[#1E1E1E] text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+              }`}
+            >
+              <Box className="w-3.5 h-3.5" />
+              <span>Pratinjau 3D</span>
+            </button>
+          </div>
+
+          {onOpenFullscreenPreview && (
+            <button
+              type="button"
+              onClick={() =>
+                onOpenFullscreenPreview(viewMode === '3d' ? 'flipbook' : 'spread')
+              }
+              data-testid="open-fullscreen-preview-btn"
+              title="Buka Mode Pratinjau layar penuh tanpa panel cetak (Kontrol Keyboard)"
+              className="px-3 py-1.5 border border-neutral-900 dark:border-neutral-500 bg-white dark:bg-[#1E1E1E] hover:bg-neutral-950 hover:text-white dark:hover:bg-neutral-100 dark:hover:text-neutral-950 text-neutral-950 dark:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span>Layar Penuh</span>
+            </button>
+          )}
         </div>
       </div>
 

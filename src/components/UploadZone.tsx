@@ -9,6 +9,7 @@ interface UploadZoneProps {
   loadingMessage?: string;
   errorMessage?: string | null;
   compact?: boolean;
+  mode?: 'print' | 'preview';
 }
 
 export const UploadZone: React.FC<UploadZoneProps> = ({
@@ -18,6 +19,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
   loadingMessage,
   errorMessage,
   compact = false,
+  mode = 'print',
 }) => {
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -196,10 +198,14 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
                 </div>
 
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-neutral-950 dark:text-white tracking-tight text-balance">
-                  Tarik dan letakkan berkas PDF di area ini
+                  {mode === 'preview'
+                    ? 'Buka berkas PDF untuk Pratinjau Booklet Layar Penuh'
+                    : 'Tarik dan letakkan berkas PDF di area ini'}
                 </h2>
                 <p className="text-sm text-neutral-600 dark:text-neutral-300 mt-2.5 leading-relaxed">
-                  Mendukung impor banyak berkas sekaligus (batch) untuk ukuran A5, A4, Letter, maupun dimensi kustom. Seluruh proses berlangsung lokal di peramban Anda.
+                  {mode === 'preview'
+                    ? 'Langsung tampil dalam tampilan baca Spread 2D besar atau Flipbook 3D tanpa panel cetak & ekspor. Navigasi cepat dengan tombol panah, Space, H, dan F.'
+                    : 'Mendukung impor banyak berkas sekaligus (batch) untuk ukuran A5, A4, Letter, maupun dimensi kustom. Seluruh proses berlangsung lokal di peramban Anda.'}
                 </p>
               </div>
 
@@ -232,44 +238,84 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
           )}
         </div>
 
-        {/* Flush 3-column specification strip — zero floating gap, shared 1px dividers */}
-        <div className="grid grid-cols-1 md:grid-cols-3 border-t border-neutral-900 dark:border-neutral-700 divide-y md:divide-y-0 md:divide-x divide-neutral-300 dark:divide-neutral-800 bg-[#FAFAF8] dark:bg-[#121212]">
-          <div className="p-5 sm:p-6">
-            <div className="font-mono text-xs font-semibold text-[#D9381E] dark:text-[#F04A2E] mb-2">
-              01. Dimensi & Margin
+        {/* Flush 3-column specification strip — print mode only */}
+        {mode === 'print' ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 border-t border-neutral-900 dark:border-neutral-700 divide-y md:divide-y-0 md:divide-x divide-neutral-300 dark:divide-neutral-800 bg-[#FAFAF8] dark:bg-[#121212]">
+            <div className="p-5 sm:p-6">
+              <div className="font-mono text-xs font-semibold text-[#D9381E] dark:text-[#F04A2E] mb-2">
+                01. Dimensi & Margin
+              </div>
+              <h3 className="text-sm font-bold text-neutral-950 dark:text-white mb-1">
+                Margin Luar, Spine Gutter & Auto-Crop
+              </h3>
+              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                Atur batas luar, ruang lipatan punggung buku, serta pemotongan margin putih otomatis agar naskah tidak terpotong staples.
+              </p>
             </div>
-            <h3 className="text-sm font-bold text-neutral-950 dark:text-white mb-1">
-              Margin Luar, Spine Gutter & Auto-Crop
-            </h3>
-            <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-              Atur batas luar, ruang lipatan punggung buku, serta pemotongan margin putih otomatis agar naskah tidak terpotong staples.
-            </p>
-          </div>
 
-          <div className="p-5 sm:p-6">
-            <div className="font-mono text-xs font-semibold text-[#D9381E] dark:text-[#F04A2E] mb-2">
-              02. Pratinjau 2 Mode
+            <div className="p-5 sm:p-6">
+              <div className="font-mono text-xs font-semibold text-[#D9381E] dark:text-[#F04A2E] mb-2">
+                02. Pratinjau 2 Mode
+              </div>
+              <h3 className="text-sm font-bold text-neutral-950 dark:text-white mb-1">
+                Lembar Fisik A4 & Simulasi Baca
+              </h3>
+              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                Periksa pasangan halaman muka-belakang tiap lembar kertas A4 atau buka buku halaman demi halaman sebelum dicetak.
+              </p>
             </div>
-            <h3 className="text-sm font-bold text-neutral-950 dark:text-white mb-1">
-              Lembar Fisik A4 & Simulasi Baca
-            </h3>
-            <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-              Periksa pasangan halaman muka-belakang tiap lembar kertas A4 atau buka buku halaman demi halaman sebelum dicetak.
-            </p>
-          </div>
 
-          <div className="p-5 sm:p-6">
-            <div className="font-mono text-xs font-semibold text-[#D9381E] dark:text-[#F04A2E] mb-2">
-              03. Antrean Batch & Kompresi
+            <div className="p-5 sm:p-6">
+              <div className="font-mono text-xs font-semibold text-[#D9381E] dark:text-[#F04A2E] mb-2">
+                03. Antrean Batch & Kompresi
+              </div>
+              <h3 className="text-sm font-bold text-neutral-950 dark:text-white mb-1">
+                Unduh Satuan atau Arsip ZIP
+              </h3>
+              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                Konversi beberapa berkas PDF sekaligus, optimasi ukuran gambar agar lebih ringan, lalu ekspor satuan atau dalam satu ZIP.
+              </p>
             </div>
-            <h3 className="text-sm font-bold text-neutral-950 dark:text-white mb-1">
-              Unduh Satuan atau Arsip ZIP
-            </h3>
-            <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-              Konversi beberapa berkas PDF sekaligus, optimasi ukuran gambar agar lebih ringan, lalu ekspor satuan atau dalam satu ZIP.
-            </p>
           </div>
-        </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 border-t border-neutral-900 dark:border-neutral-700 divide-y md:divide-y-0 md:divide-x divide-neutral-300 dark:divide-neutral-800 bg-[#FAFAF8] dark:bg-[#121212]">
+            <div className="p-5 sm:p-6">
+              <div className="font-mono text-xs font-semibold text-[#D9381E] dark:text-[#F04A2E] mb-2">
+                ← / → · Space
+              </div>
+              <h3 className="text-sm font-bold text-neutral-950 dark:text-white mb-1">
+                Navigasi Halaman Cepat
+              </h3>
+              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                Balik halaman berurutan dengan tombol panah, Space, J/K, atau lompat ke sampul dengan Home/End.
+              </p>
+            </div>
+
+            <div className="p-5 sm:p-6">
+              <div className="font-mono text-xs font-semibold text-[#D9381E] dark:text-[#F04A2E] mb-2">
+                1 · 2 · V
+              </div>
+              <h3 className="text-sm font-bold text-neutral-950 dark:text-white mb-1">
+                Spread 2D & Flipbook 3D
+              </h3>
+              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                Baca dalam tampilan spread dua halaman tajam beresolusi tinggi atau nikmati animasi balik halaman 3D.
+              </p>
+            </div>
+
+            <div className="p-5 sm:p-6">
+              <div className="font-mono text-xs font-semibold text-[#D9381E] dark:text-[#F04A2E] mb-2">
+                H · F · + / -
+              </div>
+              <h3 className="text-sm font-bold text-neutral-950 dark:text-white mb-1">
+                Layar Penuh Bebas Distraksi
+              </h3>
+              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                Sembunyikan bar tipis dengan H, aktifkan Fullscreen sistem dengan F, atau perbesar bacaan dengan + / -.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Error alert if any */}

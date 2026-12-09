@@ -82,4 +82,35 @@ describe('App Integration Flow', () => {
     fireEvent.click(screen.getByTestId('btn-3d-studio'));
     expect(screen.getByTestId('interactive-3d-viewer')).toBeTruthy();
   });
+
+  it('switches into full-screen Preview-Only Mode via top bar switcher and Layar Penuh button', async () => {
+    render(
+      <ThemeProvider>
+        <ToastProvider>
+          <App />
+        </ToastProvider>
+      </ThemeProvider>
+    );
+
+    // Switch to Mode Pratinjau before loading a PDF
+    const modeSwitcher = screen.getByTestId('navbar-mode-switcher');
+    fireEvent.click(screen.getByRole('button', { name: /Mode Pratinjau/i }));
+    expect(modeSwitcher).toBeTruthy();
+    expect(screen.getByText(/Pratinjau Baca Booklet Layar Penuh/i)).toBeTruthy();
+
+    // Loading sample PDF while in Mode Pratinjau opens the full-viewport Theater directly
+    fireEvent.click(screen.getByRole('button', { name: /Muat Contoh A5/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('booklet-preview-theater')).toBeTruthy();
+    });
+
+    // Exit back to Mode Cetak via Escape key
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('booklet-preview-theater')).toBeNull();
+
+    // Re-enter full-screen preview via SheetViewer's Layar Penuh button
+    fireEvent.click(screen.getByTestId('open-fullscreen-preview-btn'));
+    expect(screen.getByTestId('booklet-preview-theater')).toBeTruthy();
+  });
 });

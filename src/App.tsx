@@ -5,12 +5,13 @@
 
 import { useState, useRef } from 'react';
 import { Printer, ArrowRight } from 'lucide-react';
-import { Navbar } from './components/Navbar';
+import { Navbar, AppWorkspaceMode } from './components/Navbar';
 import { UploadZone } from './components/UploadZone';
 import { BatchQueue } from './components/BatchQueue';
 import { DocumentSummary } from './components/DocumentSummary';
 import { BookletSettings } from './components/BookletSettings';
 import { SheetViewer } from './components/SheetViewer';
+import { BookletPreviewTheater } from './components/BookletPreviewTheater';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DownloadPanel } from './components/DownloadPanel';
 import { PrintGuideModal } from './components/PrintGuideModal';
@@ -53,6 +54,9 @@ export default function App() {
   const [batchItems, setBatchItems] = useState<BatchItem[]>([]);
   const [activeItemId, setActiveItemId] = useState<string>('');
   const [globalOptions, setGlobalOptions] = useState<BookletOptions>(DEFAULT_OPTIONS);
+
+  const [appMode, setAppMode] = useState<AppWorkspaceMode>('print');
+  const [previewInitialStyle, setPreviewInitialStyle] = useState<'spread' | 'flipbook'>('spread');
 
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
@@ -343,10 +347,40 @@ export default function App() {
     }
   };
 
+  const showFullScreenPreview =
+    appMode === 'preview' && Boolean(activeItem && activeItem.loadedDoc && activeItem.imposition);
+
   return (
     <div className="min-h-screen bg-[#F5F5F3] dark:bg-[#0D0D0D] flex flex-col text-neutral-950 dark:text-neutral-100 transition-colors">
+      {/* Full-Viewport Preview-Only Theater (Active when Mode Pratinjau has a loaded PDF) */}
+      {showFullScreenPreview && activeItem && activeItem.loadedDoc && activeItem.imposition && (
+        <ErrorBoundary
+          resetKey={`${activeItem.id}-theater`}
+          title="Mode Pratinjau layar penuh mengalami kendala"
+          description="Tampilan layar penuh terhenti sementara. Anda dapat memuat ulang atau kembali ke Mode Cetak."
+        >
+          <BookletPreviewTheater
+            imposition={activeItem.imposition}
+            pdfDocument={activeItem.loadedDoc.pdfDocument}
+            batchItems={batchItems}
+            activeItemId={activeItem.id}
+            onSelectItem={setActiveItemId}
+            onOpenFiles={handleFilesSelected}
+            onExitToPrintMode={() => setAppMode('print')}
+            initialDisplayMode={previewInitialStyle}
+          />
+        </ErrorBoundary>
+      )}
+
       {/* Top Bar Navigation */}
       <Navbar
+        appMode={appMode}
+        onChangeAppMode={(mode) => {
+          if (mode === 'preview') {
+            setPreviewInitialStyle('spread');
+          }
+          setAppMode(mode);
+        }}
         onOpenGuide={() => setIsPrintGuideOpen(true)}
         onOpenWorkings={() => foldingGuideRef.current?.scrollIntoView({ behavior: 'smooth' })}
         onOpenFaq={() => faqRef.current?.scrollIntoView({ behavior: 'smooth' })}
@@ -354,39 +388,64 @@ export default function App() {
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
-        {/* Editorial Prepress Masthead (Left-aligned, boxy architectural grid — no centered AI pill hero) */}
+        {/* Editorial Prepress Masthead */}
         <section className="border-b border-neutral-900 dark:border-neutral-800 pb-7">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-            <div className="lg:col-span-8">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-neutral-600 dark:text-neutral-400 mb-3">
-                <span className="text-[#D9381E] dark:text-[#F04A2E] font-semibold">Imposisi 2-Up</span>
-                <span aria-hidden="true">/</span>
-                <span>A5 ke A4 Lanskap</span>
-                <span aria-hidden="true">/</span>
-                <span>Lokal & Offline di Peramban</span>
+          {appMode === 'preview' ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+              <div className="lg:col-span-8">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-neutral-600 dark:text-neutral-400 mb-3">
+                  <span className="text-[#D9381E] dark:text-[#F04A2E] font-semibold">Mode Pratinjau</span>
+                  <span aria-hidden="true">/</span>
+                  <span>Layar Penuh Tanpa Panel Cetak</span>
+                  <span aria-hidden="true">/</span>
+                  <span>Kontrol Keyboard</span>
+                </div>
+
+                <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-neutral-950 dark:text-white tracking-tight leading-[1.08] text-balance">
+                  Pratinjau Baca Booklet Layar Penuh
+                </h1>
               </div>
 
-              <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-neutral-950 dark:text-white tracking-tight leading-[1.08] text-balance">
-                Konverter Booklet PDF Siap Cetak A4
-              </h1>
-            </div>
-
-            <div className="lg:col-span-4 lg:border-l lg:border-neutral-300 dark:lg:border-neutral-800 lg:pl-6">
-              <p className="text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
-                Susun halaman naskah potret secara otomatis menjadi tata letak 2-Up untuk jilid lipat tengah. Mendukung batch multi-file, auto-crop margin putih, dan kompresi PDF.
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-neutral-500 dark:text-neutral-400">
-                <span>Tanpa unggah server</span>
-                <span aria-hidden="true">·</span>
-                <span>Ekspor PDF & ZIP</span>
+              <div className="lg:col-span-4 lg:border-l lg:border-neutral-300 dark:lg:border-neutral-800 lg:pl-6">
+                <p className="text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
+                  Tinjau alur baca spread 2 halaman berdampingan atau flipbook 3D dalam layar penuh yang lega, khusus untuk melihat tampilan buku tanpa distraksi ekspor.
+                </p>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+              <div className="lg:col-span-8">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-neutral-600 dark:text-neutral-400 mb-3">
+                  <span className="text-[#D9381E] dark:text-[#F04A2E] font-semibold">Imposisi 2-Up</span>
+                  <span aria-hidden="true">/</span>
+                  <span>A5 ke A4 Lanskap</span>
+                  <span aria-hidden="true">/</span>
+                  <span>Lokal & Offline di Peramban</span>
+                </div>
+
+                <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-neutral-950 dark:text-white tracking-tight leading-[1.08] text-balance">
+                  Konverter Booklet PDF Siap Cetak A4
+                </h1>
+              </div>
+
+              <div className="lg:col-span-4 lg:border-l lg:border-neutral-300 dark:lg:border-neutral-800 lg:pl-6">
+                <p className="text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
+                  Susun halaman naskah potret secara otomatis menjadi tata letak 2-Up untuk jilid lipat tengah. Mendukung batch multi-file, auto-crop margin putih, dan kompresi PDF.
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-neutral-500 dark:text-neutral-400">
+                  <span>Tanpa unggah server</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Ekspor PDF & ZIP</span>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Workspace: Either Empty Dropzone OR Batch Queue + Active Editor */}
-        {batchItems.length === 0 ? (
+        {batchItems.length === 0 || (appMode === 'preview' && !showFullScreenPreview) ? (
           <UploadZone
+            mode={appMode}
             onFilesSelected={handleFilesSelected}
             onUseSample={handleUseSample}
             isLoading={isLoading}
@@ -440,6 +499,10 @@ export default function App() {
                       <SheetViewer
                         imposition={activeItem.imposition}
                         pdfDocument={activeItem.loadedDoc.pdfDocument}
+                        onOpenFullscreenPreview={(style) => {
+                          setPreviewInitialStyle(style ?? 'spread');
+                          setAppMode('preview');
+                        }}
                       />
                     </ErrorBoundary>
                   </div>
@@ -490,15 +553,18 @@ export default function App() {
           </div>
         )}
 
-        {/* Section: Folding & Assembly Simulation */}
-        <div ref={foldingGuideRef}>
-          <FoldingGuideSection />
-        </div>
+        {/* Print-mode informational sections (hidden in Preview-Only mode) */}
+        {appMode === 'print' && (
+          <>
+            <div ref={foldingGuideRef}>
+              <FoldingGuideSection />
+            </div>
 
-        {/* Section: FAQ */}
-        <div ref={faqRef}>
-          <FaqSection />
-        </div>
+            <div ref={faqRef}>
+              <FaqSection />
+            </div>
+          </>
+        )}
       </main>
 
       {/* Footer */}
