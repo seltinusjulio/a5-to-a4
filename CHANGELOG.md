@@ -6,6 +6,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan pe
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-09
+
+### Ditambahkan
+- Add immersive booklet preview theater and flipbook mode (`529cf39` — 2026-12-10)
+
 ## [1.3.0] - 2026-12-05
 
 ### Ditambahkan
