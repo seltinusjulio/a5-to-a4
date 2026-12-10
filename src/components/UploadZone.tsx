@@ -281,13 +281,13 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-3 border-t border-neutral-900 dark:border-neutral-700 divide-y md:divide-y-0 md:divide-x divide-neutral-300 dark:divide-neutral-800 bg-[#FAFAF8] dark:bg-[#121212]">
             <div className="p-5 sm:p-6">
               <div className="font-mono text-xs font-semibold text-[#D9381E] dark:text-[#F04A2E] mb-2">
-                ← / → · Space
+                ← / → · Space · Scroll
               </div>
               <h3 className="text-sm font-bold text-neutral-950 dark:text-white mb-1">
                 Navigasi Halaman Cepat
               </h3>
               <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                Balik halaman berurutan dengan tombol panah, Space, J/K, atau lompat ke sampul dengan Home/End.
+                Balik halaman berurutan dengan scroll mouse, tombol panah, Space, J/K, atau lompat ke sampul dengan Home/End.
               </p>
             </div>
 

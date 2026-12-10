@@ -48,10 +48,14 @@ interface TheaterLeaf {
 const MIN_ZOOM = 50;
 const MAX_ZOOM = 200;
 const ZOOM_STEP = 25;
+const WHEEL_TURN_THRESHOLD = 24;
+const WHEEL_COOLDOWN_MS = 260;
+const WHEEL_ACCUM_RESET_MS = 140;
 
 const SHORTCUTS: { keys: string; desc: string }[] = [
   { keys: '→ / Space / J / PgDn', desc: 'Halaman atau spread berikutnya' },
   { keys: '← / Shift+Space / K / PgUp', desc: 'Halaman atau spread sebelumnya' },
+  { keys: 'Scroll Mouse', desc: 'Gulir ke bawah / atas untuk pindah halaman (zoom ≤ 100%)' },
   { keys: 'Home / End', desc: 'Lompat ke Sampul Depan / Sampul Belakang' },
   { keys: '1 / 2 atau V', desc: 'Beralih antara Spread Baca 2D dan Flipbook 3D' },
   { keys: '+ / - / 0', desc: 'Perbesar, perkecil, atau reset zoom 100%' },
@@ -112,6 +116,11 @@ export const BookletPreviewTheater: React.FC<BookletPreviewTheaterProps> = ({
     startY: 0,
     scrollLeft: 0,
     scrollTop: 0,
+  });
+  const wheelStateRef = useRef({
+    accumDelta: 0,
+    lastEventAt: 0,
+    lastTurnAt: 0,
   });
 
   // Build ordered booklet leaves using the imposition's virtual index sequence
@@ -449,6 +458,66 @@ export const BookletPreviewTheater: React.FC<BookletPreviewTheaterProps> = ({
     toggleNativeFullscreen,
     handleExitTheater,
   ]);
+
+  // Mouse wheel / trackpad scroll page navigation (works in Spread 2D when zoom <= 100% and in Flipbook 3D)
+  useEffect(() => {
+    const stageEl = stageScrollRef.current;
+    if (!stageEl) return;
+
+    const onWheel = (e: WheelEvent) => {
+      // Do not intercept while help modal is open or during browser pinch-to-zoom
+      if (showShortcutHelp || e.ctrlKey || e.metaKey) return;
+
+      // Preserve native scroll panning when zoomed in during 2D spread reading
+      if (displayMode === 'spread' && zoomLevel > 100) return;
+
+      const rawDelta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (rawDelta === 0) return;
+
+      // Normalize wheel delta across pixel (0), line (1), and page (2) modes
+      const normalizedDelta =
+        e.deltaMode === 1 ? rawDelta * 32 : e.deltaMode === 2 ? rawDelta * 120 : rawDelta;
+
+      if (Math.abs(normalizedDelta) < 2) return;
+
+      e.preventDefault();
+
+      const now = Date.now();
+      const state = wheelStateRef.current;
+
+      // Absorb rapid trackpad momentum right after a page turn
+      if (now - state.lastTurnAt < WHEEL_COOLDOWN_MS) {
+        state.accumDelta = 0;
+        state.lastEventAt = now;
+        return;
+      }
+
+      if (
+        now - state.lastEventAt > WHEEL_ACCUM_RESET_MS ||
+        (state.accumDelta !== 0 && Math.sign(state.accumDelta) !== Math.sign(normalizedDelta))
+      ) {
+        state.accumDelta = 0;
+      }
+
+      state.lastEventAt = now;
+      state.accumDelta += normalizedDelta;
+
+      if (Math.abs(state.accumDelta) >= WHEEL_TURN_THRESHOLD) {
+        const direction = state.accumDelta > 0 ? 1 : -1;
+        state.accumDelta = 0;
+        state.lastTurnAt = now;
+
+        if (direction > 0) {
+          handleNext();
+        } else {
+          handlePrev();
+        }
+      }
+    };
+
+    stageEl.addEventListener('wheel', onWheel, { passive: false });
+    return () => stageEl.removeEventListener('wheel', onWheel);
+  }, [displayMode, zoomLevel, showShortcutHelp, handleNext, handlePrev]);
 
   // Drag-to-pan handlers for zoomed 2D spread
   const handlePanStart = (e: React.MouseEvent<HTMLDivElement>) => {

@@ -199,4 +199,75 @@ describe('BookletPreviewTheater', () => {
     fireEvent.keyDown(window, { key: 'f' });
     expect(requestFsMock).toHaveBeenCalledTimes(1);
   });
+
+  it('turns pages with mouse wheel scroll in Spread 2D and Flipbook 3D with cooldown throttling', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(10_000));
+      renderTheater();
+
+      const stage = screen.getByTestId('theater-spread-stage').parentElement as HTMLElement;
+      expect(screen.getByTestId('theater-spread-counter').textContent).toBe('0 / 4');
+
+      // Scroll down -> next spread (1 / 4)
+      fireEvent.wheel(stage, { deltaY: 100 });
+      expect(screen.getByTestId('theater-spread-counter').textContent).toBe('1 / 4');
+      expect(screen.getByTestId('theater-spread-status').textContent).toBe('Hal 2 – 3');
+
+      // Rapid inertia burst inside cooldown (< 260ms) is ignored
+      vi.advanceTimersByTime(100);
+      fireEvent.wheel(stage, { deltaY: 100 });
+      expect(screen.getByTestId('theater-spread-counter').textContent).toBe('1 / 4');
+
+      // After cooldown, scroll down advances to 2 / 4
+      vi.advanceTimersByTime(250);
+      fireEvent.wheel(stage, { deltaY: 100 });
+      expect(screen.getByTestId('theater-spread-counter').textContent).toBe('2 / 4');
+
+      // Scroll up goes back to 1 / 4
+      vi.advanceTimersByTime(300);
+      fireEvent.wheel(stage, { deltaY: -100 });
+      expect(screen.getByTestId('theater-spread-counter').textContent).toBe('1 / 4');
+
+      // Switch to Flipbook 3D and verify wheel scrolling works there too
+      fireEvent.keyDown(window, { key: '2' });
+      const flipStage = screen.getByTestId('theater-flipbook-stage').parentElement as HTMLElement;
+      vi.advanceTimersByTime(300);
+      fireEvent.wheel(flipStage, { deltaY: 100 });
+      expect(screen.getByTestId('theater-spread-counter').textContent).toBe('2 / 4');
+      expect(screen.getByTestId('flipbook-leaf-1').getAttribute('data-flipped')).toBe('true');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not hijack mouse wheel for page turns when zoomed in, pinching, or help modal is open', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(10_000));
+      renderTheater();
+
+      const stage = screen.getByTestId('theater-spread-stage').parentElement as HTMLElement;
+
+      // Zoom in to 125% -> wheel should not flip page
+      fireEvent.keyDown(window, { key: '+' });
+      expect(screen.getByTestId('theater-zoom-readout').textContent).toBe('125%');
+      fireEvent.wheel(stage, { deltaY: 120 });
+      expect(screen.getByTestId('theater-spread-counter').textContent).toBe('0 / 4');
+
+      // Reset zoom to 100%, test Ctrl+wheel (pinch zoom) -> ignored
+      fireEvent.keyDown(window, { key: '0' });
+      vi.advanceTimersByTime(300);
+      fireEvent.wheel(stage, { deltaY: 120, ctrlKey: true });
+      expect(screen.getByTestId('theater-spread-counter').textContent).toBe('0 / 4');
+
+      // Open shortcut help modal -> wheel ignored
+      fireEvent.keyDown(window, { key: '?' });
+      vi.advanceTimersByTime(300);
+      fireEvent.wheel(stage, { deltaY: 120 });
+      expect(screen.getByTestId('theater-spread-counter').textContent).toBe('0 / 4');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
