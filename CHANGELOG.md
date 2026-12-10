@@ -6,6 +6,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan pe
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-10
+
+### Ditambahkan
+- **theater:** Add mouse wheel navigation to booklet preview theater (`70de40a` — 2026-12-10)
+
 ## [1.4.0] - 2026-12-09
 
 ### Ditambahkan
